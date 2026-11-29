@@ -66,10 +66,10 @@ run-slota: $(BUILD)/bootloader.elf $(SLOT_A_IMG)
 > $(QEMU) -M $(QEMU_MACHINE) -nographic -kernel $< -device loader,file=$(SLOT_A_IMG),addr=$(SLOT_A_ADDR)
 
 check: $(BUILD)/bootloader.elf
-> @out=$$(timeout 3 $(QEMU) -M $(QEMU_MACHINE) -nographic -kernel $< 2>&1 || true); echo "$$out"; ok=1; for p in "[BOOTLOADER v$(VERSION)] System Initialized" "CRC32 self-test: PASS" "SysTick self-test: PASS" "[SLOT A] EMPTY" "[BOOT] No valid slot"; do echo "$$out" | grep -qF "$$p" || { echo "MISSING: $$p"; ok=0; }; done; if [ "$$ok" = 1 ]; then echo "CHECK PASS"; else echo "CHECK FAIL"; exit 1; fi
+> @out=$$(timeout -k 1 3 $(QEMU) -M $(QEMU_MACHINE) -display none -serial stdio -monitor none -kernel $< </dev/null 2>&1 || true); echo "$$out"; ok=1; for p in "[BOOTLOADER v$(VERSION)] System Initialized" "CRC32 self-test: PASS" "SysTick self-test: PASS" "[SLOT A] EMPTY" "[BOOT] No valid slot"; do echo "$$out" | grep -qF "$$p" || { echo "MISSING: $$p"; ok=0; }; done; if [ "$$ok" = 1 ]; then echo "CHECK PASS"; else echo "CHECK FAIL"; exit 1; fi
 
 check-slota: $(BUILD)/bootloader.elf $(SLOT_A_IMG)
-> @out=$$(timeout 3 $(QEMU) -M $(QEMU_MACHINE) -nographic -kernel $< -device loader,file=$(SLOT_A_IMG),addr=$(SLOT_A_ADDR) 2>&1 || true); echo "$$out"; ok=1; for p in "[SLOT A] VALID" "[SLOT B] EMPTY" "[BOOT] Selected: Slot A"; do echo "$$out" | grep -qF "$$p" || { echo "MISSING: $$p"; ok=0; }; done; if [ "$$ok" = 1 ]; then echo "CHECK-SLOTA PASS"; else echo "CHECK-SLOTA FAIL"; exit 1; fi
+> @out=$$(timeout -k 1 3 $(QEMU) -M $(QEMU_MACHINE) -display none -serial stdio -monitor none -kernel $< -device loader,file=$(SLOT_A_IMG),addr=$(SLOT_A_ADDR) </dev/null 2>&1 || true); echo "$$out"; ok=1; for p in "[SLOT A] VALID" "[SLOT B] EMPTY" "[BOOT] Selected: Slot A"; do echo "$$out" | grep -qF "$$p" || { echo "MISSING: $$p"; ok=0; }; done; if [ "$$ok" = 1 ]; then echo "CHECK-SLOTA PASS"; else echo "CHECK-SLOTA FAIL"; exit 1; fi
 
 clean:
 > rm -rf $(BUILD)
