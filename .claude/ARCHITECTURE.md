@@ -1,7 +1,7 @@
 # ARCHITECTURE - Automotive Bootloader (Cortex-M, QEMU)
 
 Document de reference pour toutes les sessions de developpement.
-Version courante : **v0.1.0-m1** (Milestone 1 - Bare-Metal Boot & UART Hello World)
+Version courante : **v0.2.0-m2** (Milestone 2 - Integrity & Boot Selection)
 
 ## 1. Cible et outillage
 
@@ -127,3 +127,46 @@ n'est pas necessaire sous QEMU.
 | Milestone | Version    | Statut | Contenu                                      |
 |-----------|------------|--------|----------------------------------------------|
 | M1        | v0.1.0-m1  | livre  | Demarrage bare-metal, vecteurs, UART, bannieres |
+| M2        | v0.2.0-m2  | livre  | memory map, CRC-32, SysTick, Shared Config, validation Slots A/B, selection |
+
+## 10. Formats de donnees (M2)
+
+Tous les champs sont des `uint32_t` little-endian ; aucune zone de padding.
+
+Shared Config (32 octets a `0x08008000`) :
+
+| Offset | Champ            | Valeur / role                                   |
+|--------|------------------|-------------------------------------------------|
+| 0x00   | `magic`          | `0x53434647` ('SCFG')                           |
+| 0x04   | `layout_version` | 1                                               |
+| 0x08   | `active_slot`    | 0 = Slot A, 1 = Slot B                          |
+| 0x0C   | `boot_count`     | compteur de demarrages                          |
+| 0x10   | `flags`          | reserve                                         |
+| 0x14   | `reserved[2]`    | 0                                               |
+| 0x1C   | `crc32`          | CRC-32 des 28 octets precedents                 |
+
+En-tete d'image (32 octets au debut de chaque slot, payload juste apres) :
+
+| Offset | Champ            | Valeur / role                                   |
+|--------|------------------|-------------------------------------------------|
+| 0x00   | `magic`          | `0x31474D49` ('IMG1')                           |
+| 0x04   | `header_version` | 1                                               |
+| 0x08   | `payload_size`   | octets, > 0 et <= taille du slot - 32           |
+| 0x0C   | `payload_crc32`  | CRC-32 du payload                               |
+| 0x10   | `entry_point`    | adresse absolue dans le payload, bit0 = 1 (Thumb) |
+| 0x14   | `sw_version`     | version applicative                             |
+| 0x18   | `reserved`       | 0                                               |
+| 0x1C   | `header_crc32`   | CRC-32 des 28 octets precedents                 |
+
+CRC-32 : IEEE 802.3 (poly `0xEDB88320`, init/xorout `0xFFFFFFFF`), valeur de
+controle `"123456789"` = `0xCBF43926`. Python : `zlib.crc32`.
+
+## 11. Politique de selection du slot (M2)
+
+1. Slot prefere = `active_slot` de la Shared Config (A si config invalide).
+2. Si le slot prefere est valide, il est selectionne.
+3. Sinon, repli sur l'autre slot s'il est valide.
+4. Sinon, le bootloader reste actif (aucun saut).
+
+Le saut effectif (VTOR, MSP, branchement) est prevu en M3. L'attente TX de
+l'UART reste non bornee jusqu'en M3 (regle n°6 appliquee a SysTick uniquement).

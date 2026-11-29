@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# deploy_from_archive.sh - Deploie bootloader-v0.1.0-m1.zip dans un dossier vierge,
+# deploy_from_archive.sh - Deploie bootloader-v0.2.0-m2.zip dans un dossier vierge,
 # initialise un depot Git (pret pour SourceGit), compile et lance QEMU.
 #
 # Usage : ./deploy_from_archive.sh [archive.zip] [dossier_cible]
@@ -8,7 +8,7 @@
 # =============================================================================
 set -euo pipefail
 
-VERSION="0.1.0-m1"
+VERSION="0.2.0-m2"
 ARCHIVE_IN="${1:-bootloader-v${VERSION}.zip}"
 TARGET_DIR="${2:-bootloader-m1-deployed}"
 
